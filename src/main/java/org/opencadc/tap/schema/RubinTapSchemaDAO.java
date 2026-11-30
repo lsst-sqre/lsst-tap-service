@@ -105,6 +105,7 @@ public class RubinTapSchemaDAO extends TapSchemaDAO {
         functionDescs.add(new FunctionDesc("TO_DATE", TapDataType.TIMESTAMP));
         functionDescs.add(new FunctionDesc("COALESCE", TapDataType.FUNCTION_ARG));
         functionDescs.add(new FunctionDesc("CONCAT", TapDataType.CHAR));
+        functionDescs.add(new FunctionDesc("PI", TapDataType.DOUBLE));
 
         // QServ spatial and SciSQL UDFs are only available on a QServ backend.
         if (Backend.currentOrDefault(Backend.QSERV) != Backend.QSERV) {

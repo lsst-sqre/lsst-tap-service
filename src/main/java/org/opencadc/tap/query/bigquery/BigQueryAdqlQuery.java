@@ -5,6 +5,8 @@ import org.opencadc.tap.config.TapConfig;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import ca.nrc.cadc.tap.AdqlQuery;
 import ca.nrc.cadc.tap.parser.QuerySelectDeParser;
@@ -15,12 +17,15 @@ import ca.nrc.cadc.tap.parser.navigator.ExpressionNavigator;
 import ca.nrc.cadc.tap.parser.navigator.FromItemNavigator;
 import ca.nrc.cadc.tap.parser.navigator.ReferenceNavigator;
 import ca.nrc.cadc.tap.parser.navigator.SelectNavigator;
+import ca.nrc.cadc.tap.schema.SchemaDesc;
+import ca.nrc.cadc.tap.schema.TableDesc;
 import net.sf.jsqlparser.util.deparser.ExpressionDeParser;
 import net.sf.jsqlparser.util.deparser.SelectDeParser;
 import org.apache.log4j.Logger;
 import org.opencadc.tap.query.AbstractRubinAdqlQuery;
 import org.opencadc.tap.query.bigquery.expression.BigQueryExpressionDeParser;
 import org.opencadc.tap.query.bigquery.parser.BigQueryQuerySelectDeParser;
+import org.opencadc.tap.query.bigquery.parser.converter.BigQueryBooleanConverter;
 import org.opencadc.tap.query.bigquery.parser.converter.BigQueryRegionConverter;
 
 /**
@@ -69,11 +74,32 @@ public class BigQueryAdqlQuery extends AdqlQuery {
         TableNameReferenceConverter tnrc = new TableNameReferenceConverter(tnc.map);
 
         navigatorList.add(new TopConverter(new ExpressionNavigator(), new ReferenceNavigator(), new FromItemNavigator()));
+        navigatorList.add(new SelectNavigator(new BigQueryBooleanConverter(getTables()),
+                new ReferenceNavigator(), new FromItemNavigator()));
         navigatorList.add(new BigQueryRegionConverter(new ExpressionNavigator(), tnrc, tnc,
                 getGeoPointTables(schemaName)));
         navigatorList.add(new SelectNavigator(new ExpressionNavigator(), tnrc, tnc));
 
         // TODO: add more custom query visitors here
+    }
+
+    private Map<String, TableDesc> getTables() {
+        Map<String, TableDesc> tables = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        if (tapSchema != null) {
+            for (SchemaDesc schemaDesc : tapSchema.getSchemaDescs()) {
+                for (TableDesc tableDesc : schemaDesc.getTableDescs()) {
+                    tables.put(tableDesc.getTableName(), tableDesc);
+                }
+            }
+        }
+        // uploads by both their TAP_UPLOAD and BigQuery names
+        if (extraTables != null) {
+            for (Map.Entry<String, TableDesc> entry : extraTables.entrySet()) {
+                tables.put(entry.getKey(), entry.getValue());
+                tables.put(entry.getValue().getTableName(), entry.getValue());
+            }
+        }
+        return tables;
     }
 
     /**
