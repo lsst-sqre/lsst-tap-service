@@ -69,17 +69,46 @@
 package org.opencadc.tap.query.bigquery.expression;
 
 import ca.nrc.cadc.tap.parser.BaseExpressionDeParser;
+import java.util.List;
+import net.sf.jsqlparser.expression.Expression;
+import net.sf.jsqlparser.expression.Function;
 import net.sf.jsqlparser.schema.Column;
 import net.sf.jsqlparser.statement.select.SelectVisitor;
 import org.opencadc.tap.query.bigquery.parser.BigQueryQuerySelectDeParser;
 
 public class BigQueryExpressionDeParser extends BaseExpressionDeParser {
+    private static final String PI = "ACOS(-1)";
+
     public BigQueryExpressionDeParser(SelectVisitor selectVisitor, StringBuffer buffer) {
         super(selectVisitor, buffer);
     }
 
     void visit(BigQueryKeywordExpression expression) {
         buffer.append(expression.toString());
+    }
+
+    // BigQuery doesn't have PI, DEGREES or RADIANS
+    @Override
+    public void visit(Function function) {
+        String name = function.getName();
+        List<?> params = function.getParameters() == null ? null : function.getParameters().getExpressions();
+        int count = params == null ? 0 : params.size();
+
+        if ("PI".equalsIgnoreCase(name) && count == 0) {
+            buffer.append(PI);
+        } else if ("DEGREES".equalsIgnoreCase(name) && count == 1) {
+            scale((Expression) params.get(0), " * 180 / " + PI);
+        } else if ("RADIANS".equalsIgnoreCase(name) && count == 1) {
+            scale((Expression) params.get(0), " * " + PI + " / 180");
+        } else {
+            super.visit(function);
+        }
+    }
+
+    private void scale(Expression value, String factor) {
+        buffer.append("((");
+        value.accept(this);
+        buffer.append(")").append(factor).append(")");
     }
 
     /**

@@ -148,6 +148,48 @@ public class BigQueryAdqlQueryTest {
     }
 
     @Test
+    public void testMathFunctions() {
+        String sql = toSql("SELECT DEGREES(o.ra), RADIANS(o.dec) FROM ppdb.DiaObject AS o"
+                + " WHERE o.dec < PI()");
+        Assert.assertTrue(sql, sql.contains("((o.ra)*180/acos(-1))"));
+        Assert.assertTrue(sql, sql.contains("((o.dec)*acos(-1)/180)"));
+        Assert.assertTrue(sql, sql.contains("o.dec<acos(-1)"));
+    }
+
+    @Test
+    public void testBooleanColumn() {
+        String sql = toSql("SELECT o.diaObjectId FROM ppdb.DiaObject AS o"
+                + " WHERE o.flag = 1 OR o.flag <> 0 OR o.flag = 'f' OR 'true' = o.flag");
+        Assert.assertTrue(sql, sql.contains("o.flag=true"));
+        Assert.assertTrue(sql, sql.contains("o.flag<>false"));
+        Assert.assertTrue(sql, sql.contains("o.flag=false"));
+        Assert.assertTrue(sql, sql.contains("true=o.flag"));
+    }
+
+    @Test
+    public void testBooleanColumnQuoted() {
+        String sql = toSql("SELECT o.diaObjectId FROM ppdb.DiaObject AS o WHERE o.\"flag\" = 1");
+        Assert.assertTrue(sql, sql.contains("o.flag=true"));
+    }
+
+    @Test
+    public void testBooleanColumnIn() {
+        String sql = toSql("SELECT diaObjectId FROM ppdb.DiaObject WHERE flag IN (0, 1) OR flag NOT IN ('t')");
+        Assert.assertTrue(sql, sql.contains("flagin(false,true)"));
+        Assert.assertTrue(sql, sql.contains("flagnotin(true)"));
+    }
+
+    @Test
+    public void testNonBooleanColumnNotConverted() {
+        String sql = toSql("SELECT o.diaObjectId, u.id FROM ppdb.DiaObject AS o"
+                + " JOIN TAP_UPLOAD.targets AS u ON o.diaObjectId = u.id"
+                + " WHERE o.flag = 1 AND u.id = 1 AND o.ra = 0");
+        Assert.assertTrue(sql, sql.contains("o.flag=true"));
+        Assert.assertTrue(sql, sql.contains("u.id=1"));
+        Assert.assertTrue(sql, sql.contains("o.ra=0"));
+    }
+
+    @Test
     public void testGeoPointTablesDefault() {
         Assert.assertEquals(Arrays.asList("ppdb.DiaObject", "ppdb.DiaSource", "ppdb.DiaForcedSource"),
                 BigQueryAdqlQuery.getGeoPointTables("ppdb"));
@@ -168,6 +210,7 @@ public class BigQueryAdqlQueryTest {
         td.getColumnDescs().add(new ColumnDesc(tableName, idColumn, TapDataType.LONG));
         td.getColumnDescs().add(new ColumnDesc(tableName, "ra", TapDataType.DOUBLE));
         td.getColumnDescs().add(new ColumnDesc(tableName, "dec", TapDataType.DOUBLE));
+        td.getColumnDescs().add(new ColumnDesc(tableName, "flag", TapDataType.BOOLEAN));
         return td;
     }
 
@@ -177,6 +220,9 @@ public class BigQueryAdqlQueryTest {
         ret.getFunctionDescs().add(new FunctionDesc("POINT", TapDataType.POINT));
         ret.getFunctionDescs().add(new FunctionDesc("CIRCLE", TapDataType.CIRCLE));
         ret.getFunctionDescs().add(new FunctionDesc("DISTANCE", TapDataType.DOUBLE));
+        ret.getFunctionDescs().add(new FunctionDesc("DEGREES", TapDataType.DOUBLE));
+        ret.getFunctionDescs().add(new FunctionDesc("RADIANS", TapDataType.DOUBLE));
+        ret.getFunctionDescs().add(new FunctionDesc("PI", TapDataType.DOUBLE));
         SchemaDesc ppdb = new SchemaDesc("ppdb");
         ppdb.getTableDescs().add(ppdbTable("DiaObject", "diaObjectId"));
         ppdb.getTableDescs().add(ppdbTable("DiaSource", "diaSourceId"));
