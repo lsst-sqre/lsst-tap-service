@@ -88,10 +88,11 @@ public class VOTableUtil {
             String rawFooter = xmlInput.substring(splitPoint + commentMarker.length());
     
             if (format.getName().equalsIgnoreCase("parquet")) {
-                // VOParquet metadata only — no DATA block
+                // VOParquet path (no DATA)
+                // Make sure the Overflow marker appears after the first table
                 footer = rawFooter;
-                footerOverflow =
-                        "<INFO name=\"QUERY_STATUS\" value=\"OVERFLOW\"/>" + rawFooter;
+                footerOverflow = rawFooter.replaceFirst("</TABLE>",
+                        "</TABLE>\n    <INFO name=\"QUERY_STATUS\" value=\"OVERFLOW\"/>");
             } else {
                 // Normal VOTable binary2
                 header += "<DATA>\n      <BINARY2>\n        <STREAM encoding='base64'>\n";
