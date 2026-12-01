@@ -6,6 +6,18 @@ Find changes for the upcoming release in the project's [changelog.d](https://git
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-3.33.0'></a>
+## 3.33.0 (2026-12-01)
+
+### Changed
+
+- Stream inline uploads to storage instead of parsing them
+
+### Bug fixes
+
+- Allow `PI()` in queries, and translate `PI()`, `DEGREES()` and `RADIANS()` for BigQuery, which doesn't have them.
+- Fix filtering on boolean columns in BigQuery.
+
 <a id='changelog-3.32.0'></a>
 ## 3.32.0 (2026-11-09)
 
