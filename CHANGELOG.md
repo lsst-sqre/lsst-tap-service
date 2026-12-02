@@ -6,6 +6,13 @@ Find changes for the upcoming release in the project's [changelog.d](https://git
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-3.33.1'></a>
+## 3.33.1 (2026-12-02)
+
+### Bug fixes
+
+- Fix position of `QUERY_STATUS=OVERFLOW` INFO (after the `TABLE`) in the VOTable metadata of truncated VOParquet results.
+
 <a id='changelog-3.33.0'></a>
 ## 3.33.0 (2026-12-01)
 
