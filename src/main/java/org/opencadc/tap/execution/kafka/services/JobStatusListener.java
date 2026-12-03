@@ -75,7 +75,7 @@ public class JobStatusListener implements ReadJobStatus.StatusListener {
             boolean phaseChanged = !previousPhase.equals(newPhase);
 
             // Now update with additional metadata
-            JobInfo jobInfo = getJobInfo(status, job);
+            JobInfo jobInfo = getJobInfo(status);
             List<Result> diagnostics = getJobMetadata(status, job);
             ErrorSummary errorSummary = getErrorInfo(status, job);
 
@@ -221,93 +221,25 @@ public class JobStatusListener implements ReadJobStatus.StatusListener {
     }
 
     /**
-     * Get job information, mainly used for progress information at this time.
-     * Supports both chunk-based progress (Qserv) and byte-based progress (BigQuery).
+     * Get the jobInfo for a status update: query progress, plus a summary once
+     * the job has finished. See {@link JobInfoBuilder}.
      *
-     * @param status
-     * @param job
-     * @return
+     * @param status the status update
+     * @return the jobInfo, or null to keep the job's current jobInfo
      */
-    private JobInfo getJobInfo(JobStatus status, Job job) {
-        String pctComplete = null;
-        String content = "";
-        String contentType = "text/xml";
-        Boolean valid = true;
-
-        int completedChunks = 0;
-        int totalChunks = 0;
-        Long bytesProcessed = null;
-        Long bytesBilled = null;
-        Boolean cached = null;
-        boolean hasProgress = false;
-
+    private JobInfo getJobInfo(JobStatus status) {
         try {
-            if (status.getQueryInfo() != null) {
-                // Chunk-based progress (Qserv)
-                if (status.getQueryInfo().getCompletedChunks() != null
-                        && status.getQueryInfo().getTotalChunks() != null) {
-                    completedChunks = status.getQueryInfo().getCompletedChunks();
-                    totalChunks = status.getQueryInfo().getTotalChunks();
-                    if (totalChunks > 0) {
-                        pctComplete = String.format("%.0f", (completedChunks / (double) totalChunks) * 100);
-                        hasProgress = true;
-                    }
-                }
-
-                // Byte-based progress (BigQuery)
-                bytesProcessed = status.getQueryInfo().getBytesProcessed();
-                bytesBilled = status.getQueryInfo().getBytesBilled();
-                cached = status.getQueryInfo().getCached();
-                if (bytesProcessed != null) {
-                    hasProgress = true;
-                }
+            JobInfo jobInfo = JobInfoBuilder.build(status);
+            if (jobInfo == null) {
+                log.debug("Job " + status.getJobID() + " has no progress information available.");
+            } else {
+                log.debug("Generated job info for job " + status.getJobID() + ": " + jobInfo.getContent());
             }
+            return jobInfo;
         } catch (Exception e) {
-            tapLog.logWarn(status.getJobID(), null, "Could not calculate query progress", e);
+            tapLog.logWarn(status.getJobID(), null, "Could not build job info", e);
             return null;
         }
-
-        if (!hasProgress) {
-            log.debug("Job " + status.getJobID() + " has no progress information available.");
-            return null;
-        }
-
-        try {
-            StringBuilder xmlBuilder = new StringBuilder();
-            xmlBuilder.append("<progress>\n");
-
-            if (pctComplete != null) {
-                xmlBuilder.append("  <percentComplete>").append(pctComplete).append("</percentComplete>\n");
-                xmlBuilder.append("  <itemsProcessed>").append(completedChunks).append("</itemsProcessed>\n");
-                xmlBuilder.append("  <totalItems>").append(totalChunks).append("</totalItems>\n");
-            }
-
-            // Build statusMessage with BigQuery byte-based info if available
-            StringBuilder statusMsg = new StringBuilder();
-            if (bytesProcessed != null) {
-                statusMsg.append("Bytes processed: ").append(bytesProcessed);
-            }
-            if (bytesBilled != null) {
-                if (statusMsg.length() > 0) statusMsg.append(", ");
-                statusMsg.append("Bytes billed: ").append(bytesBilled);
-            }
-            if (cached != null) {
-                if (statusMsg.length() > 0) statusMsg.append(", ");
-                statusMsg.append("Cached: ").append(cached);
-            }
-
-            xmlBuilder.append("  <message>").append(statusMsg).append("</message>\n");
-            xmlBuilder.append("</progress>");
-
-            content = xmlBuilder.toString();
-        } catch (Exception e) {
-            tapLog.logWarn(status.getJobID(), null, "Could not build job progress info", e);
-            return null;
-        }
-
-        JobInfo jobInfo = new JobInfo(content, contentType, valid);
-        log.debug("Generated job info for job " + status.getJobID() + ": " + content);
-        return jobInfo;
     }
 
     /**
