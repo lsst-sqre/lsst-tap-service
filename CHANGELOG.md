@@ -6,6 +6,14 @@ Find changes for the upcoming release in the project's [changelog.d](https://git
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-3.33.2'></a>
+
+## 3.33.2 (2026-12-03)
+
+### Changed
+
+- Boolean columns in BigQuery are now only matched against `1` and `0`.
+
 <a id='changelog-3.33.1'></a>
 ## 3.33.1 (2026-12-02)
 
