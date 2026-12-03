@@ -139,8 +139,15 @@ public class JobStatusListener implements ReadJobStatus.StatusListener {
             outcome.chunks(queryInfo.getCompletedChunks(), queryInfo.getTotalChunks());
             outcome.bytes(queryInfo.getBytesProcessed(), queryInfo.getBytesBilled(), queryInfo.getCached());
         }
+        JobStatus.Timings timings = status.getTimings();
+        if (timings != null) {
+            outcome.timings(timings.getQueryExecutionMs(), timings.getResultPreparationMs());
+        }
         if (status.getResultInfo() != null && status.getResultInfo().getTotalRows() != null) {
             outcome.rowCount(status.getResultInfo().getTotalRows().longValue());
+        }
+        if (status.getResultInfo() != null) {
+            outcome.resultBytes(status.getResultInfo().getTotalBytes());
         }
         if (status.getErrorInfo() != null) {
             outcome.errorCode(status.getErrorInfo().getErrorCode());

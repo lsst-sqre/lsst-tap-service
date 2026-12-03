@@ -101,8 +101,16 @@ public class TAPLogger {
             message.append(" in ").append(formatMillis(o.executionMs));
         }
         List<String> details = new ArrayList<>();
-        if (o.queryMs != null) {
+        if (o.queryExecutionMs != null) {
+            details.add("query " + formatMillis(o.queryExecutionMs));
+        } else if (o.queryMs != null) {
             details.add("query " + formatMillis(o.queryMs));
+        }
+        if (o.resultPreparationMs != null) {
+            details.add("results " + formatMillis(o.resultPreparationMs));
+        }
+        if (o.resultBytes != null) {
+            details.add(formatBytes(o.resultBytes) + " result");
         }
         if (o.completedChunks != null && o.totalChunks != null) {
             details.add(o.completedChunks + "/" + o.totalChunks + " chunks");
@@ -218,7 +226,10 @@ public class TAPLogger {
         private String executionID;
         private Long executionMs;
         private Long queryMs;
+        private Long queryExecutionMs;
+        private Long resultPreparationMs;
         private Long rowCount;
+        private Long resultBytes;
         private Integer completedChunks;
         private Integer totalChunks;
         private Long bytesProcessed;
@@ -238,6 +249,17 @@ public class TAPLogger {
 
         public Outcome queryMs(Long queryMs) {
             this.queryMs = queryMs;
+            return this;
+        }
+
+        public Outcome timings(Long queryExecutionMs, Long resultPreparationMs) {
+            this.queryExecutionMs = queryExecutionMs;
+            this.resultPreparationMs = resultPreparationMs;
+            return this;
+        }
+
+        public Outcome resultBytes(Long resultBytes) {
+            this.resultBytes = resultBytes;
             return this;
         }
 
@@ -268,7 +290,10 @@ public class TAPLogger {
             putIfSet(entry, "executionID", executionID);
             putIfSet(entry, "executionMs", executionMs);
             putIfSet(entry, "queryMs", queryMs);
+            putIfSet(entry, "queryExecutionMs", queryExecutionMs);
+            putIfSet(entry, "resultPreparationMs", resultPreparationMs);
             putIfSet(entry, "rowCount", rowCount);
+            putIfSet(entry, "resultBytes", resultBytes);
             putIfSet(entry, "completedChunks", completedChunks);
             putIfSet(entry, "totalChunks", totalChunks);
             putIfSet(entry, "bytesProcessed", bytesProcessed);

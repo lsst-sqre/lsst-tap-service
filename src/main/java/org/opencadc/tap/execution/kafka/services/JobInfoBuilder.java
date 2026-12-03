@@ -1,6 +1,8 @@
 package org.opencadc.tap.execution.kafka.services;
 
 import ca.nrc.cadc.uws.JobInfo;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import org.jdom2.Element;
 import org.jdom2.output.Format;
 import org.jdom2.output.XMLOutputter;
@@ -32,23 +34,27 @@ public final class JobInfoBuilder {
      *         which case the job keeps its previous jobInfo
      */
     public static JobInfo build(JobStatus status) {
-        if (status == null || status.getQueryInfo() == null) {
+        if (status == null) {
             return null;
         }
-        JobStatus.QueryInfo.Progress progress = status.getQueryInfo().getProgress();
-        if (progress == null) {
+        JobStatus.QueryInfo.Progress progress = status.getQueryInfo() != null
+                ? status.getQueryInfo().getProgress()
+                : null;
+        if (progress == null && status.getTimings() == null && status.getResultInfo() == null) {
             return null;
         }
 
         JobInfo jobInfo = new JobInfo(CONTENT_TYPE, true);
 
-        Element progressElement = buildProgress(progress);
-        if (progressElement != null) {
-            jobInfo.getContent().add(toXml(progressElement));
+        if (progress != null) {
+            Element progressElement = buildProgress(progress);
+            if (progressElement != null) {
+                jobInfo.getContent().add(toXml(progressElement));
+            }
         }
 
         if (JobStatus.ExecutionStatus.isTerminal(status.getStatus())) {
-            Element summaryElement = buildSummary(progress);
+            Element summaryElement = buildSummary(status);
             if (summaryElement != null) {
                 jobInfo.getContent().add(toXml(summaryElement));
             }
@@ -85,23 +91,54 @@ public final class JobInfoBuilder {
     /**
      * Build the summary element for a finished query.
      *
-     * Values the backend did not report are left out, so a Qserv job has no
-     * summary for now.
+     * Values the backend did not report are left out.
      */
-    static Element buildSummary(JobStatus.QueryInfo.Progress progress) {
+    static Element buildSummary(JobStatus status) {
         Element element = new Element("summary");
 
-        if (progress.getBytesProcessed() != null) {
-            addChild(element, "bytesProcessed", String.valueOf(progress.getBytesProcessed()));
+        JobStatus.Timings timings = status.getTimings();
+        if (timings != null) {
+            if (timings.getQueryExecutionMs() != null) {
+                addChild(element, "queryExecutionSeconds", toSeconds(timings.getQueryExecutionMs()));
+            }
+            if (timings.getResultPreparationMs() != null) {
+                addChild(element, "resultPreparationSeconds", toSeconds(timings.getResultPreparationMs()));
+            }
         }
-        if (progress.getBytesBilled() != null) {
-            addChild(element, "bytesBilled", String.valueOf(progress.getBytesBilled()));
+
+        JobStatus.ResultInfo resultInfo = status.getResultInfo();
+        if (resultInfo != null) {
+            if (resultInfo.getTotalRows() != null) {
+                addChild(element, "rowCount", String.valueOf(resultInfo.getTotalRows()));
+            }
+            if (resultInfo.getTotalBytes() != null) {
+                addChild(element, "resultSizeBytes", String.valueOf(resultInfo.getTotalBytes()));
+            }
         }
-        if (progress.getCached() != null) {
-            addChild(element, "cached", String.valueOf(progress.getCached()));
+
+        JobStatus.QueryInfo.Progress progress = status.getQueryInfo() != null
+                ? status.getQueryInfo().getProgress()
+                : null;
+        if (progress != null) {
+            if (progress.getBytesProcessed() != null) {
+                addChild(element, "bytesProcessed", String.valueOf(progress.getBytesProcessed()));
+            }
+            if (progress.getCached() != null) {
+                addChild(element, "cached", String.valueOf(progress.getCached()));
+            }
         }
 
         return element.getChildren().isEmpty() ? null : element;
+    }
+
+    /**
+     * Convert milliseconds to seconds with two decimals, for example 6650 to 6.65.
+     */
+    static String toSeconds(long millis) {
+        return BigDecimal.valueOf(millis)
+                .movePointLeft(3)
+                .setScale(2, RoundingMode.HALF_UP)
+                .toPlainString();
     }
 
     private static void addChild(Element parent, String name, String text) {
