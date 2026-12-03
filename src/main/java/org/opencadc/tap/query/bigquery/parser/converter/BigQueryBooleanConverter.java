@@ -11,7 +11,6 @@ import java.util.Map;
 import net.sf.jsqlparser.expression.BinaryExpression;
 import net.sf.jsqlparser.expression.Expression;
 import net.sf.jsqlparser.expression.LongValue;
-import net.sf.jsqlparser.expression.StringValue;
 import net.sf.jsqlparser.expression.operators.relational.EqualsTo;
 import net.sf.jsqlparser.expression.operators.relational.ExpressionList;
 import net.sf.jsqlparser.expression.operators.relational.InExpression;
@@ -82,27 +81,17 @@ public class BigQueryBooleanConverter extends ExpressionNavigator {
     }
 
     private static Expression toBoolean(Expression expression) {
-        String value;
-        if (expression instanceof LongValue) {
-            value = Long.toString(((LongValue) expression).getValue());
-        } else if (expression instanceof StringValue) {
-            value = ((StringValue) expression).getValue();
-        } else {
+        if (!(expression instanceof LongValue)) {
             return null;
         }
-
-        switch (value.toLowerCase()) {
-            case "1":
-            case "t":
-            case "true":
-                return new BigQueryKeywordExpression("TRUE");
-            case "0":
-            case "f":
-            case "false":
-                return new BigQueryKeywordExpression("FALSE");
-            default:
-                return null;
+        long value = ((LongValue) expression).getValue();
+        if (value == 1) {
+            return new BigQueryKeywordExpression("TRUE");
         }
+        if (value == 0) {
+            return new BigQueryKeywordExpression("FALSE");
+        }
+        return null;
     }
 
     private boolean isBooleanColumn(Expression expression) {

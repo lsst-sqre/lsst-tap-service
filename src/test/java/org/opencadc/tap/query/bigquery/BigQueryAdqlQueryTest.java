@@ -159,11 +159,17 @@ public class BigQueryAdqlQueryTest {
     @Test
     public void testBooleanColumn() {
         String sql = toSql("SELECT o.diaObjectId FROM ppdb.DiaObject AS o"
-                + " WHERE o.flag = 1 OR o.flag <> 0 OR o.flag = 'f' OR 'true' = o.flag");
+                + " WHERE o.flag = 1 OR o.flag <> 0 OR 0 = o.flag");
         Assert.assertTrue(sql, sql.contains("o.flag=true"));
         Assert.assertTrue(sql, sql.contains("o.flag<>false"));
-        Assert.assertTrue(sql, sql.contains("o.flag=false"));
-        Assert.assertTrue(sql, sql.contains("true=o.flag"));
+        Assert.assertTrue(sql, sql.contains("false=o.flag"));
+    }
+
+    @Test
+    public void testBooleanColumnStringNotConverted() {
+        String sql = toSql("SELECT o.diaObjectId FROM ppdb.DiaObject AS o WHERE o.flag = 't' OR o.flag = 2");
+        Assert.assertTrue(sql, sql.contains("o.flag='t'"));
+        Assert.assertTrue(sql, sql.contains("o.flag=2"));
     }
 
     @Test
@@ -174,7 +180,7 @@ public class BigQueryAdqlQueryTest {
 
     @Test
     public void testBooleanColumnIn() {
-        String sql = toSql("SELECT diaObjectId FROM ppdb.DiaObject WHERE flag IN (0, 1) OR flag NOT IN ('t')");
+        String sql = toSql("SELECT diaObjectId FROM ppdb.DiaObject WHERE flag IN (0, 1) OR flag NOT IN (1)");
         Assert.assertTrue(sql, sql.contains("flagin(false,true)"));
         Assert.assertTrue(sql, sql.contains("flagnotin(true)"));
     }
