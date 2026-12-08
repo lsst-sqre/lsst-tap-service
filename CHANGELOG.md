@@ -6,6 +6,14 @@ Find changes for the upcoming release in the project's [changelog.d](https://git
 
 <!-- scriv-insert-here -->
 
+<a id='changelog-3.34.0'></a>
+
+## 3.34.0 (2026-12-08)
+
+### Added
+
+- Add `gcs_signed_results` setting. When it's on, `/results` redirects to a signed GCS URL and inline uploads get a signed URL too, so the result bucket doesn't need to be public.
+
 <a id='changelog-3.33.2'></a>
 
 ## 3.33.2 (2026-12-03)
