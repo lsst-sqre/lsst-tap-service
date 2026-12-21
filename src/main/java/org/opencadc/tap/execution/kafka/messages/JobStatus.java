@@ -73,6 +73,7 @@ public class JobStatus {
     private ExecutionStatus status;
     private QueryInfo queryInfo;
     private ResultInfo resultInfo;
+    private Timings timings;
     private ErrorInfo errorInfo;
     private Metadata metadata;
 
@@ -126,6 +127,10 @@ public class JobStatus {
         if (json.has("resultInfo") && !json.isNull("resultInfo")) {
             jobStatus.setResultInfo(ResultInfo.fromJson(json.getJSONObject("resultInfo")));
         }
+
+        if (json.has("timings") && !json.isNull("timings")) {
+            jobStatus.setTimings(Timings.fromJson(json.getJSONObject("timings")));
+        }
     
         if (json.has("errorInfo") && !json.isNull("errorInfo")) {
             jobStatus.setErrorInfo(ErrorInfo.fromJson(json.getJSONObject("errorInfo")));
@@ -160,6 +165,10 @@ public class JobStatus {
 
         if (resultInfo != null) {
             json.put("resultInfo", resultInfo.toJson());
+        }
+
+        if (timings != null) {
+            json.put("timings", timings.toJson());
         }
 
         if (errorInfo != null) {
@@ -260,6 +269,14 @@ public class JobStatus {
         this.resultInfo = resultInfo;
     }
 
+    public Timings getTimings() {
+        return timings;
+    }
+
+    public void setTimings(Timings timings) {
+        this.timings = timings;
+    }
+
     public ErrorInfo getErrorInfo() {
         return errorInfo;
     }
@@ -293,6 +310,7 @@ public class JobStatus {
         private ExecutionStatus status;
         private QueryInfo queryInfo;
         private ResultInfo resultInfo;
+        private Timings timings;
         private ErrorInfo errorInfo;
         private Metadata metadata;
 
@@ -330,6 +348,11 @@ public class JobStatus {
             return this;
         }
 
+        public Builder setTimings(Timings timings) {
+            this.timings = timings;
+            return this;
+        }
+
         public Builder setErrorInfo(ErrorInfo errorInfo) {
             this.errorInfo = errorInfo;
             return this;
@@ -350,6 +373,7 @@ public class JobStatus {
             jobStatus.setExecutionID(executionID);
             jobStatus.setQueryInfo(queryInfo);
             jobStatus.setResultInfo(resultInfo);
+            jobStatus.setTimings(timings);
             jobStatus.setErrorInfo(errorInfo);
             jobStatus.setMetadata(metadata);
             return jobStatus;
@@ -365,6 +389,7 @@ public class JobStatus {
                 ", status=" + status +
                 ", queryInfo=" + queryInfo +
                 ", resultInfo=" + resultInfo +
+                ", timings=" + timings +
                 ", errorInfo=" + errorInfo +
                 ", metadata=" + metadata +
                 '}';
@@ -598,10 +623,79 @@ public class JobStatus {
     }
 
     /**
+     * Timings for a completed query, in milliseconds.
+     */
+    public static class Timings {
+        private Long queryExecutionMs;
+        private Long resultPreparationMs;
+
+        public Timings() {
+        }
+
+        public Timings(Long queryExecutionMs, Long resultPreparationMs) {
+            this.queryExecutionMs = queryExecutionMs;
+            this.resultPreparationMs = resultPreparationMs;
+        }
+
+        public static Timings fromJson(JSONObject json) {
+            Timings timings = new Timings();
+
+            if (json.has("queryExecutionMs") && !json.isNull("queryExecutionMs")) {
+                timings.setQueryExecutionMs(json.getLong("queryExecutionMs"));
+            }
+
+            if (json.has("resultPreparationMs") && !json.isNull("resultPreparationMs")) {
+                timings.setResultPreparationMs(json.getLong("resultPreparationMs"));
+            }
+
+            return timings;
+        }
+
+        public JSONObject toJson() {
+            JSONObject json = new JSONObject();
+
+            if (queryExecutionMs != null) {
+                json.put("queryExecutionMs", queryExecutionMs);
+            }
+
+            if (resultPreparationMs != null) {
+                json.put("resultPreparationMs", resultPreparationMs);
+            }
+
+            return json;
+        }
+
+        public Long getQueryExecutionMs() {
+            return queryExecutionMs;
+        }
+
+        public void setQueryExecutionMs(Long queryExecutionMs) {
+            this.queryExecutionMs = queryExecutionMs;
+        }
+
+        public Long getResultPreparationMs() {
+            return resultPreparationMs;
+        }
+
+        public void setResultPreparationMs(Long resultPreparationMs) {
+            this.resultPreparationMs = resultPreparationMs;
+        }
+
+        @Override
+        public String toString() {
+            return "Timings{" +
+                    "queryExecutionMs=" + queryExecutionMs +
+                    ", resultPreparationMs=" + resultPreparationMs +
+                    '}';
+        }
+    }
+
+    /**
      * ResultInfo inner class
      */
     public static class ResultInfo {
         private Integer totalRows;
+        private Long totalBytes;
         private String resultLocation;
         private Format format;
 
@@ -613,6 +707,10 @@ public class JobStatus {
 
             if (json.has("totalRows")) {
                 resultInfo.setTotalRows(json.getInt("totalRows"));
+            }
+
+            if (json.has("totalBytes") && !json.isNull("totalBytes")) {
+                resultInfo.setTotalBytes(json.getLong("totalBytes"));
             }
 
             if (json.has("resultLocation")) {
@@ -633,6 +731,10 @@ public class JobStatus {
                 json.put("totalRows", totalRows);
             }
 
+            if (totalBytes != null) {
+                json.put("totalBytes", totalBytes);
+            }
+
             if (resultLocation != null) {
                 json.put("resultLocation", resultLocation);
             }
@@ -650,6 +752,14 @@ public class JobStatus {
 
         public void setTotalRows(Integer totalRows) {
             this.totalRows = totalRows;
+        }
+
+        public Long getTotalBytes() {
+            return totalBytes;
+        }
+
+        public void setTotalBytes(Long totalBytes) {
+            this.totalBytes = totalBytes;
         }
 
         public String getResultLocation() {
@@ -672,6 +782,7 @@ public class JobStatus {
         public String toString() {
             return "ResultInfo{" +
                     "totalRows=" + totalRows +
+                    ", totalBytes=" + totalBytes +
                     ", resultLocation='" + resultLocation + '\'' +
                     ", format=" + format +
                     '}';
